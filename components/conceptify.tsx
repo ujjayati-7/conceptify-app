@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button'
 import { LEARNING_STYLES, type LearningStyle } from '@/lib/learning-styles'
 
 // Hackathon demo only: this key ships to every visitor's browser. Move it to a server route before deploying.
-const apiKey = 'sk-proj-PUT_YOUR_REAL_KEY_HERE'
+const apiKey = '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'
 
 type Status = 'idle' | 'loading' | 'done' | 'error'
 
