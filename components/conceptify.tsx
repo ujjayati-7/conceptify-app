@@ -4,12 +4,50 @@ import { useState } from 'react'
 import { ChevronDown } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { LEARNING_STYLES, type LearningStyle } from '@/lib/learning-styles'
+import ReactMarkdown, { type Components } from 'react-markdown'
+import remarkGfm from 'remark-gfm'
+
+const DEMO_TEXT =
+  'Photosynthesis is the process used by plants, algae and certain bacteria to harness energy from sunlight and turn it into chemical energy.'
+
+const markdownComponents: Components = {
+  h1: ({ children }) => <h3 className="font-serif text-2xl font-bold text-primary text-balance">{children}</h3>,
+  h2: ({ children }) => <h3 className="font-serif text-xl font-bold text-primary text-balance">{children}</h3>,
+  h3: ({ children }) => <h4 className="font-serif text-lg font-bold text-primary text-balance">{children}</h4>,
+  h4: ({ children }) => <h5 className="font-sans text-sm font-bold uppercase tracking-widest text-primary">{children}</h5>,
+  p: ({ children }) => <p>{children}</p>,
+  strong: ({ children }) => <strong className="font-bold text-foreground">{children}</strong>,
+  em: ({ children }) => <em className="italic">{children}</em>,
+  ul: ({ children }) => <ul className="flex list-disc flex-col gap-2 pl-6 marker:text-primary">{children}</ul>,
+  ol: ({ children }) => (
+    <ol className="flex list-decimal flex-col gap-2 pl-6 marker:font-sans marker:font-bold marker:text-primary">{children}</ol>
+  ),
+  li: ({ children }) => <li className="pl-1">{children}</li>,
+  blockquote: ({ children }) => (
+    <blockquote className="border-l-2 border-primary pl-4 italic text-muted-foreground">{children}</blockquote>
+  ),
+  code: ({ children }) => <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-sm">{children}</code>,
+  hr: () => <hr className="border-border" />,
+  a: ({ children, href }) => (
+    <a href={href} target="_blank" rel="noopener noreferrer" className="text-primary underline underline-offset-4">
+      {children}
+    </a>
+  ),
+  table: ({ children }) => (
+    <div className="overflow-x-auto">
+      <table className="w-full border-collapse font-sans text-sm">{children}</table>
+    </div>
+  ),
+  th: ({ children }) => <th className="border-b border-border px-3 py-2 text-left font-bold text-primary">{children}</th>,
+  td: ({ children }) => <td className="border-b border-border px-3 py-2">{children}</td>,
+}
 
 type Status = 'idle' | 'loading' | 'done' | 'error'
 
 export function Conceptify() {
   const [text, setText] = useState('')
   const [style, setStyle] = useState<LearningStyle>('eli5')
+  const [resultStyle, setResultStyle] = useState<LearningStyle>('eli5')
   const [status, setStatus] = useState<Status>('idle')
   const [result, setResult] = useState('')
 
@@ -17,15 +55,18 @@ export function Conceptify() {
     if (!text.trim()) return
     setStatus('loading')
     setResult('')
+    setResultStyle(style)
     try {
       const res = await fetch('/api/conceptify', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ text, style }),
       })
-      const data = await res.json()
-      if (!res.ok) throw new Error(data.error ?? 'Request failed')
-      setResult(data.content)
+      const data = await res.json().catch(() => null)
+      if (!res.ok || !data?.result) {
+        throw new Error(data?.error ?? `Request failed with status ${res.status}`)
+      }
+      setResult(data.result)
       setStatus('done')
     } catch (error) {
       setResult(`Error: ${error instanceof Error ? error.message : 'Something went wrong'}`)
@@ -42,9 +83,22 @@ export function Conceptify() {
         className="flex flex-col gap-6 rounded-lg border border-border bg-card p-6 shadow-[0_1px_2px_rgba(41,40,37,0.04),0_8px_24px_rgba(41,40,37,0.06)] md:p-10"
       >
         <div className="flex flex-col gap-2">
-          <label htmlFor="source-text" className="text-sm font-medium text-foreground">
-            Source text
-          </label>
+            <div className="flex items-center justify-between gap-4">
+              <label htmlFor="source-text" className="text-sm font-medium text-foreground">
+                Source text
+              </label>
+              <button
+                type="button"
+                onClick={() => {
+                  setText(DEMO_TEXT)
+                  setStyle('eli5')
+                }}
+                className="rounded-md px-2 py-1 text-xs font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <span aria-hidden="true">{'✨ '}</span>
+                Try a Demo
+              </button>
+            </div>
           <textarea
             id="source-text"
             value={text}
@@ -99,19 +153,22 @@ export function Conceptify() {
         className="min-h-48 rounded-lg border border-border bg-card p-6 shadow-[0_1px_2px_rgba(41,40,37,0.04),0_8px_24px_rgba(41,40,37,0.06)] md:p-10"
       >
         <h2 className="mb-4 font-serif text-sm font-bold uppercase tracking-widest text-primary">
-          {LEARNING_STYLES[style].label}
+          {LEARNING_STYLES[status === 'idle' ? style : resultStyle].label}
         </h2>
         {status === 'idle' && (
           <p className="leading-relaxed text-muted-foreground">Your personalized lesson will appear here.</p>
         )}
         {isLoading && <p className="animate-pulse font-serif italic text-muted-foreground">Thinking...</p>}
         {status === 'done' && (
-          <div className="whitespace-pre-wrap text-pretty font-serif text-base leading-loose text-foreground">
-            {result}
+          <div className="text-pretty font-serif text-base leading-loose text-foreground [&>*+*]:mt-4">
+            <ReactMarkdown remarkPlugins={[remarkGfm]} components={markdownComponents}>
+              {result}
+            </ReactMarkdown>
           </div>
         )}
         {status === 'error' && <p className="leading-relaxed text-destructive">{result}</p>}
       </section>
+
     </div>
   )
 }
