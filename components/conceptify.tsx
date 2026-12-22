@@ -4,6 +4,40 @@ import { useState } from 'react'
 import { ChevronDown } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { LEARNING_STYLES, type LearningStyle } from '@/lib/learning-styles'
+import ReactMarkdown, { type Components } from 'react-markdown'
+import remarkGfm from 'remark-gfm'
+
+const markdownComponents: Components = {
+  h1: ({ children }) => <h3 className="font-serif text-2xl font-bold text-primary text-balance">{children}</h3>,
+  h2: ({ children }) => <h3 className="font-serif text-xl font-bold text-primary text-balance">{children}</h3>,
+  h3: ({ children }) => <h4 className="font-serif text-lg font-bold text-primary text-balance">{children}</h4>,
+  h4: ({ children }) => <h5 className="font-sans text-sm font-bold uppercase tracking-widest text-primary">{children}</h5>,
+  p: ({ children }) => <p>{children}</p>,
+  strong: ({ children }) => <strong className="font-bold text-foreground">{children}</strong>,
+  em: ({ children }) => <em className="italic">{children}</em>,
+  ul: ({ children }) => <ul className="flex list-disc flex-col gap-2 pl-6 marker:text-primary">{children}</ul>,
+  ol: ({ children }) => (
+    <ol className="flex list-decimal flex-col gap-2 pl-6 marker:font-sans marker:font-bold marker:text-primary">{children}</ol>
+  ),
+  li: ({ children }) => <li className="pl-1">{children}</li>,
+  blockquote: ({ children }) => (
+    <blockquote className="border-l-2 border-primary pl-4 italic text-muted-foreground">{children}</blockquote>
+  ),
+  code: ({ children }) => <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-sm">{children}</code>,
+  hr: () => <hr className="border-border" />,
+  a: ({ children, href }) => (
+    <a href={href} target="_blank" rel="noopener noreferrer" className="text-primary underline underline-offset-4">
+      {children}
+    </a>
+  ),
+  table: ({ children }) => (
+    <div className="overflow-x-auto">
+      <table className="w-full border-collapse font-sans text-sm">{children}</table>
+    </div>
+  ),
+  th: ({ children }) => <th className="border-b border-border px-3 py-2 text-left font-bold text-primary">{children}</th>,
+  td: ({ children }) => <td className="border-b border-border px-3 py-2">{children}</td>,
+}
 
 // Hackathon demo only: this key ships to every visitor's browser. Move it to a server route before deploying.
 const apiKey = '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'
@@ -120,8 +154,10 @@ export function Conceptify() {
         )}
         {isLoading && <p className="animate-pulse font-serif italic text-muted-foreground">Thinking...</p>}
         {status === 'done' && (
-          <div className="whitespace-pre-wrap text-pretty font-serif text-base leading-loose text-foreground">
-            {result}
+          <div className="text-pretty font-serif text-base leading-loose text-foreground [&>*+*]:mt-4">
+            <ReactMarkdown remarkPlugins={[remarkGfm]} components={markdownComponents}>
+              {result}
+            </ReactMarkdown>
           </div>
         )}
         {status === 'error' && <p className="leading-relaxed text-destructive">{result}</p>}
