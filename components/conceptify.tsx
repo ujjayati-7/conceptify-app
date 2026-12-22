@@ -42,8 +42,8 @@ const markdownComponents: Components = {
   td: ({ children }) => <td className="border-b border-border px-3 py-2">{children}</td>,
 }
 
-// Hackathon demo only: this key ships to every visitor's browser. Move it to a server route before deploying.
-const apiKey = process.env.NEXT_PUBLIC_GROQ_API_KEY;
+// Hackathon demo only: a NEXT_PUBLIC_ key ships to every visitor's browser. Move it to a server route before deploying.
+const envApiKey = process.env.NEXT_PUBLIC_GROQ_API_KEY
 
 type Status = 'idle' | 'loading' | 'done' | 'error'
 
@@ -52,9 +52,16 @@ export function Conceptify() {
   const [style, setStyle] = useState<LearningStyle>('eli5')
   const [status, setStatus] = useState<Status>('idle')
   const [result, setResult] = useState('')
+  const [userApiKey, setUserApiKey] = useState('')
 
   async function handleGenerate() {
     if (!text.trim()) return
+    const apiKey = envApiKey || userApiKey.trim()
+    if (!apiKey) {
+      setResult('Please enter your Groq API key below to continue.')
+      setStatus('error')
+      return
+    }
     setStatus('loading')
     setResult('')
     try {
@@ -178,6 +185,27 @@ export function Conceptify() {
         )}
         {status === 'error' && <p className="leading-relaxed text-destructive">{result}</p>}
       </section>
+
+      {!envApiKey && (
+        <div className="flex flex-col gap-2 px-1">
+          <label htmlFor="groq-api-key" className="text-sm font-medium text-muted-foreground">
+            Enter your Groq API Key (for demo purposes)
+          </label>
+          <input
+            id="groq-api-key"
+            type="password"
+            value={userApiKey}
+            onChange={(e) => setUserApiKey(e.target.value)}
+            placeholder="gsk_..."
+            autoComplete="off"
+            spellCheck={false}
+            className="h-10 w-full rounded-md border border-input bg-background px-3 font-mono text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:max-w-md"
+          />
+          <p className="text-xs leading-relaxed text-muted-foreground">
+            Kept in memory only and sent directly to Groq. It is cleared when you reload the page.
+          </p>
+        </div>
+      )}
     </div>
   )
 }
