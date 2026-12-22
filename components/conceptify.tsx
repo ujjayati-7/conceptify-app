@@ -42,48 +42,31 @@ const markdownComponents: Components = {
   td: ({ children }) => <td className="border-b border-border px-3 py-2">{children}</td>,
 }
 
-// Hackathon demo only: a NEXT_PUBLIC_ key ships to every visitor's browser. Move it to a server route before deploying.
-const envApiKey = process.env.NEXT_PUBLIC_GROQ_API_KEY
-
 type Status = 'idle' | 'loading' | 'done' | 'error'
 
 export function Conceptify() {
   const [text, setText] = useState('')
   const [style, setStyle] = useState<LearningStyle>('eli5')
+  const [resultStyle, setResultStyle] = useState<LearningStyle>('eli5')
   const [status, setStatus] = useState<Status>('idle')
   const [result, setResult] = useState('')
-  const [userApiKey, setUserApiKey] = useState('')
 
   async function handleGenerate() {
     if (!text.trim()) return
-    const apiKey = envApiKey || userApiKey.trim()
-    if (!apiKey) {
-      setResult('Please enter your Groq API key below to continue.')
-      setStatus('error')
-      return
-    }
     setStatus('loading')
     setResult('')
+    setResultStyle(style)
     try {
-      const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+      const res = await fetch('/api/conceptify', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${apiKey}`,
-        },
-        body: JSON.stringify({
-          model: 'openai/gpt-oss-120b',
-          messages: [
-            { role: 'system', content: LEARNING_STYLES[style].systemPrompt },
-            { role: 'user', content: text },
-          ],
-        }),
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text, style }),
       })
-      const data = await res.json()
-      if (!res.ok) throw new Error(data.error?.message ?? 'Request failed')
-      const content = data.choices?.[0]?.message?.content
-      if (!content) throw new Error('The model returned an empty response.')
-      setResult(content)
+      const data = await res.json().catch(() => null)
+      if (!res.ok || !data?.result) {
+        throw new Error(data?.error ?? `Request failed with status ${res.status}`)
+      }
+      setResult(data.result)
       setStatus('done')
     } catch (error) {
       setResult(`Error: ${error instanceof Error ? error.message : 'Something went wrong'}`)
@@ -170,7 +153,7 @@ export function Conceptify() {
         className="min-h-48 rounded-lg border border-border bg-card p-6 shadow-[0_1px_2px_rgba(41,40,37,0.04),0_8px_24px_rgba(41,40,37,0.06)] md:p-10"
       >
         <h2 className="mb-4 font-serif text-sm font-bold uppercase tracking-widest text-primary">
-          {LEARNING_STYLES[style].label}
+          {LEARNING_STYLES[status === 'idle' ? style : resultStyle].label}
         </h2>
         {status === 'idle' && (
           <p className="leading-relaxed text-muted-foreground">Your personalized lesson will appear here.</p>
@@ -186,26 +169,6 @@ export function Conceptify() {
         {status === 'error' && <p className="leading-relaxed text-destructive">{result}</p>}
       </section>
 
-      {!envApiKey && (
-        <div className="flex flex-col gap-2 px-1">
-          <label htmlFor="groq-api-key" className="text-sm font-medium text-muted-foreground">
-            Enter your Groq API Key (for demo purposes)
-          </label>
-          <input
-            id="groq-api-key"
-            type="password"
-            value={userApiKey}
-            onChange={(e) => setUserApiKey(e.target.value)}
-            placeholder="gsk_..."
-            autoComplete="off"
-            spellCheck={false}
-            className="h-10 w-full rounded-md border border-input bg-background px-3 font-mono text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:max-w-md"
-          />
-          <p className="text-xs leading-relaxed text-muted-foreground">
-            Kept in memory only and sent directly to Groq. It is cleared when you reload the page.
-          </p>
-        </div>
-      )}
     </div>
   )
 }
