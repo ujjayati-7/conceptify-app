@@ -5,6 +5,9 @@ import { ChevronDown } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { LEARNING_STYLES, type LearningStyle } from '@/lib/learning-styles'
 
+// Hackathon demo only: this key ships to every visitor's browser. Move it to a server route before deploying.
+const apiKey = 'sk-proj-PUT_YOUR_REAL_KEY_HERE'
+
 type Status = 'idle' | 'loading' | 'done' | 'error'
 
 export function Conceptify() {
@@ -18,14 +21,25 @@ export function Conceptify() {
     setStatus('loading')
     setResult('')
     try {
-      const res = await fetch('/api/conceptify', {
+      const res = await fetch('https://api.openai.com/v1/chat/completions', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text, style }),
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${apiKey}`,
+        },
+        body: JSON.stringify({
+          model: 'gpt-4o-mini',
+          messages: [
+            { role: 'system', content: LEARNING_STYLES[style].systemPrompt },
+            { role: 'user', content: text },
+          ],
+        }),
       })
       const data = await res.json()
-      if (!res.ok) throw new Error(data.error ?? 'Request failed')
-      setResult(data.content)
+      if (!res.ok) throw new Error(data.error?.message ?? 'Request failed')
+      const content = data.choices?.[0]?.message?.content
+      if (!content) throw new Error('The model returned an empty response.')
+      setResult(content)
       setStatus('done')
     } catch (error) {
       setResult(`Error: ${error instanceof Error ? error.message : 'Something went wrong'}`)
