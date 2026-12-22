@@ -7,6 +7,9 @@ import { LEARNING_STYLES, type LearningStyle } from '@/lib/learning-styles'
 import ReactMarkdown, { type Components } from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 
+const DEMO_TEXT =
+  'Photosynthesis is the process used by plants, algae and certain bacteria to harness energy from sunlight and turn it into chemical energy.'
+
 const markdownComponents: Components = {
   h1: ({ children }) => <h3 className="font-serif text-2xl font-bold text-primary text-balance">{children}</h3>,
   h2: ({ children }) => <h3 className="font-serif text-xl font-bold text-primary text-balance">{children}</h3>,
@@ -90,9 +93,22 @@ export function Conceptify() {
         className="flex flex-col gap-6 rounded-lg border border-border bg-card p-6 shadow-[0_1px_2px_rgba(41,40,37,0.04),0_8px_24px_rgba(41,40,37,0.06)] md:p-10"
       >
         <div className="flex flex-col gap-2">
-          <label htmlFor="source-text" className="text-sm font-medium text-foreground">
-            Source text
-          </label>
+            <div className="flex items-center justify-between gap-4">
+              <label htmlFor="source-text" className="text-sm font-medium text-foreground">
+                Source text
+              </label>
+              <button
+                type="button"
+                onClick={() => {
+                  setText(DEMO_TEXT)
+                  setStyle('eli5')
+                }}
+                className="rounded-md px-2 py-1 text-xs font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <span aria-hidden="true">{'✨ '}</span>
+                Try a Demo
+              </button>
+            </div>
           <textarea
             id="source-text"
             value={text}
