@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button'
 import { LEARNING_STYLES, type LearningStyle } from '@/lib/learning-styles'
 
 // Hackathon demo only: this key ships to every visitor's browser. Move it to a server route before deploying.
-const apiKey = 'gsk_PUT_YOUR_GROQ_KEY_HERE'
+const apiKey = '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'
 
 type Status = 'idle' | 'loading' | 'done' | 'error'
 
