@@ -28,7 +28,7 @@ export function Conceptify() {
           Authorization: `Bearer ${apiKey}`,
         },
         body: JSON.stringify({
-          model: 'llama-3.1-8b-instant',
+          model: 'openai/gpt-oss-120b',
           messages: [
             { role: 'system', content: LEARNING_STYLES[style].systemPrompt },
             { role: 'user', content: text },
